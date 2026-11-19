@@ -155,11 +155,11 @@ function drawRotcHeader(doc, assets, width) {
     .fillColor('#111827')
     .text('Cangawa, Buenavista, Bohol', 0, 80, { align: 'center' });
 
-  putImage(doc, path.join(assets, 'nstp-rotc.png'), 82, 108, 66, 66);
-  const images = ['commision-rotc.png', 'republika-rotc.png', 'tesda-rotc.png'];
-  const startX = width - 284;
+  const images = ['nstp-rotc.png', 'commision-rotc.png', 'republika-rotc.png', 'tesda-rotc.png'];
+  const logoSize = 48, gap = 12;
+  const startX = (width - (images.length * logoSize + (images.length - 1) * gap)) / 2;
   images.forEach((name, index) => {
-    putImage(doc, path.join(assets, name), startX + index * 68, 108, 62, 62);
+    putImage(doc, path.join(assets, name), startX + index * (logoSize + gap), 102, logoSize, logoSize);
   });
 }
 
@@ -270,25 +270,25 @@ function drawCwtsFrame(doc, width, height) {
 }
 
 function drawCwtsHeader(doc, assets, width) {
-  putImage(doc, path.join(assets, 'ched-logo.png'), 96, 98, 82, 82);
-  putImage(doc, path.join(assets, 'bcclogo-removebg-preview.png'), 184, 102, 74, 74);
-  putImage(doc, path.join(assets, 'cwts-logo-transparent.png'), width - 174, 104, 66, 66);
+  const logoSize = 78, logoInset = 110;
+  putImage(doc, path.join(assets, 'bcclogo-removebg-preview.png'), logoInset, 100, logoSize, logoSize);
+  putImage(doc, path.join(assets, 'cwts-logo-transparent.png'), width - logoInset - logoSize, 100, logoSize, logoSize);
 
   doc.font('Times-Bold')
     .fillColor('#111827')
     .fontSize(18)
-    .text('BUENAVISTA COMMUNITY COLLEGE', 0, 104, { align: 'center' });
+    .text('BUENAVISTA COMMUNITY COLLEGE', 200, 104, { width: width - 400, align: 'center' });
 
   doc.font('Times-Italic')
     .fillColor('#374151')
     .fontSize(10.5)
-    .text('"Caring your future"', 0, 128, { align: 'center' });
+    .text('"Caring your future"', 200, 128, { width: width - 400, align: 'center' });
 
   doc.font('Times-Roman')
     .fillColor('#374151')
     .fontSize(9)
-    .text('Cangawa, Buenavista, Bohol', 0, 146, { align: 'center' })
-    .text('Telefax: (038)5139169/Tel.: 513-9179', 0, 160, { align: 'center' });
+    .text('Cangawa, Buenavista, Bohol', 200, 146, { width: width - 400, align: 'center' })
+    .text('Telefax: (038)5139169/Tel.: 513-9179', 200, 160, { width: width - 400, align: 'center' });
 }
 
 function drawCwtsBody(doc, { student, serial, settings }, width) {
@@ -297,12 +297,12 @@ function drawCwtsBody(doc, { student, serial, settings }, width) {
   doc.font('Helvetica-Bold')
     .fillColor('#466b1f')
     .fontSize(34)
-    .text('CERTIFICATE OF COMPLETION', 0, 198, { align: 'center' });
+    .text('CERTIFICATE OF COMPLETION', 0, 218, { align: 'center' });
 
   doc.font('Times-Italic')
     .fillColor('#111827')
     .fontSize(13)
-    .text('Present this', 106, 246);
+    .text('Present this', 0, 190, { align: 'center' });
 
   doc.font('Times-Italic')
     .fillColor('#111827')
@@ -331,7 +331,7 @@ function drawCwtsBody(doc, { student, serial, settings }, width) {
     });
 
   doc.font('Helvetica-Bold').fillColor('#111827').fontSize(12.5);
-  const serialLabel = 'SERIAL NUMBER ';
+  const serialLabel = 'SERIAL NUMBER of ';
   const serialText = String(serial.serial_number || '');
   const labelWidth = doc.widthOfString(serialLabel);
   const serialWidth = doc.widthOfString(serialText);
@@ -379,7 +379,7 @@ function drawCwtsSigners(doc, settings, width) {
   ];
 
   signers.forEach((signer) => {
-    putImage(doc, signer.signature, signer.x + signer.width / 2 - 70, signer.y - 12, 140, 40);
+    putImage(doc, signer.signature, signer.x + signer.width / 2 - 70, signer.y - 44, 140, 38);
 
     doc.font('Helvetica-Bold')
       .fillColor('#111827')
