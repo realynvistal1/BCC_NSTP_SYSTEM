@@ -56,8 +56,27 @@ async function renderInstructorAssignments(program,content){
   if(!data.schedules.length){toast('Create an enrollment schedule first.',true);return;}
   const e=dialog('Assign Company / Group',`<form class="instructor-form"><div class="instructor-scope full"><strong>${esc(name(instructor))}</strong></div><label>School Year<select name="year">${[...new Set(data.schedules.map(s=>s.year))].map(y=>`<option>${esc(y)}</option>`).join('')}</select></label><label>${levelName} Level / Semester<select name="level"></select></label><select name="schedule" hidden aria-label="Selected schedule"></select><label class="full" data-company-label>Company / Group<select name="company" disabled></select></label><div class="instructor-error hidden" role="alert"></div><div class="instructor-actions"><button type="button" class="btn" data-cancel>Cancel</button><button class="btn primary" type="submit" disabled>Assign</button></div></form>`);
   const form=e.querySelector('form'),schedule=form.elements.schedule,company=form.elements.company,save=form.querySelector('[type=submit]'),error=form.querySelector('[role=alert]');let cycleData,version=0;
+  const assignmentStatus=document.createElement('div');assignmentStatus.className='instructor-scope full';assignmentStatus.setAttribute('role','status');assignmentStatus.setAttribute('aria-live','polite');assignmentStatus.hidden=true;form.querySelector('[data-company-label]').before(assignmentStatus);
   e.querySelector('[data-cancel]').onclick=()=>e.close();
-  async function choices(){const current=++version;save.disabled=true;company.disabled=true;error.classList.add('hidden');try{const result=await API.get(base+'/instructor-assignments?schedule_id='+Number(schedule.value));if(current!==version||!e.isConnected)return;cycleData=result;const scopes=isCwts?result.companies.filter(c=>!result.assignments.some(a=>a.company===c)):result.companies;company.innerHTML=scopes.map(c=>`<option value="${esc(c)}">${esc(groupLabel(c))}</option>`).join('')||'<option>No available companies</option>';company.disabled=!scopes.length;save.disabled=!scopes.length;if(scopes.length)company.onchange();else{error.textContent=isCwts?'No unassigned companies for this school year and level.':'Configure ROTC companies in the roster first.';error.classList.remove('hidden');}}catch(err){error.textContent=err.message;error.classList.remove('hidden');}}
+  async function choices(){
+   const current=++version;save.disabled=true;company.disabled=true;company.innerHTML='<option value="">Loading companies...</option>';error.classList.add('hidden');assignmentStatus.hidden=true;
+   try{
+    const result=await API.get(base+'/instructor-assignments?schedule_id='+Number(schedule.value));if(current!==version||!e.isConnected)return;cycleData=result;
+    const own=result.assignments.filter(a=>Number(a.instructor_id)===Number(instructor.id));
+    const scopes=isCwts?result.companies.filter(c=>!result.assignments.some(a=>a.company===c)):result.companies;
+    const context=`${levelName} ${result.schedule.ms_level} (Semester ${result.schedule.ms_level}), SY ${result.schedule.year}`;
+    const currentMessage=own.length?`${name(instructor)} is already assigned to ${own.map(a=>groupLabel(a.company)).join(', ')} for ${context}.`:`${name(instructor)} has no company or group assignment for ${context}.`;
+    let guidance='Select a company or group below to add an assignment.';
+    if(isCwts){
+     if(!result.companies.length)guidance='No companies are configured for this schedule. Set up companies in Company List first.';
+     else if(!scopes.length)guidance='All companies for this school year and level already have instructors. There are no additional companies to assign. To change an assignment, close this dialog and use Remove beside the currently assigned instructor.';
+     else guidance='Select an unassigned company below to add another assignment. Existing assignments will stay in place.';
+    }else if(!scopes.length)guidance='Configure ROTC companies in the roster first.';
+    assignmentStatus.innerHTML=`<strong>Current assignment</strong><span>${esc(currentMessage)}</span>${isCwts&&!scopes.length&&result.assignments.length?`<span>${result.assignments.map(a=>esc(groupLabel(a.company)+' — '+[a.first_name,a.last_name].filter(Boolean).join(' '))).join('<br>')}</span>`:''}<span>${esc(guidance)}</span>`;assignmentStatus.hidden=false;
+    company.innerHTML=scopes.map(c=>`<option value="${esc(c)}">${esc(groupLabel(c))}</option>`).join('')||`<option value="">${result.companies.length?'All companies already assigned':'No companies configured'}</option>`;
+    company.disabled=!scopes.length;save.disabled=!scopes.length;save.textContent=!scopes.length&&own.length?'Already Assigned':'Assign';if(scopes.length)company.onchange();
+   }catch(err){if(current!==version||!e.isConnected)return;company.innerHTML='<option value="">Unable to load companies</option>';error.textContent=err.message;error.classList.remove('hidden');}
+  }
   company.onchange=()=>{const assigned=cycleData?.assignments.find(a=>a.company===company.value);save.textContent=assigned?'Replace Instructor':'Assign';error.classList.add('hidden');if(assigned){error.textContent='Current instructor: '+[assigned.first_name,assigned.last_name].filter(Boolean).join(' ')+'. Saving replaces this assignment for the selected semester.';error.classList.remove('hidden');}};
   const year=form.elements.year,level=form.elements.level;
   function selectCycle(reset){
